@@ -2,15 +2,19 @@
 
 import 'package:equatable/equatable.dart';
 import 'package:audio_service/audio_service.dart';
+import 'package:mu_kiks/core/utils/file_utils.dart';
 
 class Song extends Equatable {
-  final String id; // UUID or path hash
+  final String id; // Deterministic MediaStore ID or path hash
   final String title;
   final String artist;
   final String album;
   final String path;
+  final String? contentUri; // Android MediaStore content:// URI
+  final int? albumId; // Android MediaStore album ID for artwork lookup
+  final String folder; // Parent folder name for folder browsing/filtering
   final Duration duration;
-  final String? artworkPath; // Optional local cover art
+  final String? artworkPath; // Optional local cover art path
   final DateTime dateAdded; // For sorting by time added
   final int playCount; // For sorting by most played
 
@@ -20,21 +24,45 @@ class Song extends Equatable {
     required this.artist,
     required this.album,
     required this.path,
+    this.contentUri,
+    this.albumId,
+    this.folder = '',
     required this.duration,
     this.artworkPath,
     required this.dateAdded,
     this.playCount = 0,
   });
 
+  /// Deterministic FNV-1a 64-bit-like hash for paths when MediaStore ID is absent.
+  static String stableIdForPath(String filePath) {
+    final normalized = filePath.toLowerCase().replaceAll('\\', '/');
+    var hash = 0x811c9dc5;
+    for (var i = 0; i < normalized.length; i++) {
+      hash ^= normalized.codeUnitAt(i);
+      hash = (hash * 0x01000193) & 0x7fffffff;
+    }
+    return 'path_${hash.toRadixString(16)}_${normalized.length}';
+  }
+
   // ---------- Persistence (Map/JSON) ----------
 
   factory Song.fromMap(Map<String, dynamic> map) {
+    final path = (map['path'] ?? '') as String;
+    final folder = (map['folder'] as String?)?.isNotEmpty == true
+        ? map['folder'] as String
+        : FileUtils.folderNameFromPath(path);
+
     return Song(
-      id: map['id'] as String,
+      id: (map['id'] ?? stableIdForPath(path)).toString(),
       title: (map['title'] ?? 'Unknown Title') as String,
       artist: (map['artist'] ?? 'Unknown Artist') as String,
-      album: (map['album'] ?? '') as String,
-      path: map['path'] as String,
+      album: (map['album'] ?? 'Unknown Album') as String,
+      path: path,
+      contentUri: map['contentUri'] as String?,
+      albumId: map['albumId'] is int
+          ? map['albumId'] as int
+          : int.tryParse(map['albumId']?.toString() ?? ''),
+      folder: folder,
       duration: Duration(milliseconds: (map['duration'] ?? 0) as int),
       artworkPath: map['artworkPath'] as String?,
       dateAdded: map['dateAdded'] is int
@@ -54,6 +82,9 @@ class Song extends Equatable {
       'artist': artist,
       'album': album,
       'path': path,
+      'contentUri': contentUri,
+      'albumId': albumId,
+      'folder': folder,
       'duration': duration.inMilliseconds,
       'artworkPath': artworkPath,
       'dateAdded': dateAdded.toIso8601String(),
@@ -61,28 +92,44 @@ class Song extends Equatable {
     };
   }
 
-  // Aliases often used in app code
   factory Song.fromJson(Map<String, dynamic> json) => Song.fromMap(json);
   Map<String, dynamic> toJson() => toMap();
 
   // ---------- AudioService interop ----------
 
-  /// Convert Song → MediaItem (used by AudioHandler queue)
+  /// Preferred URI for playback (content:// on Android MediaStore, else file://).
+  Uri get playbackUri {
+    if (contentUri != null && contentUri!.isNotEmpty) {
+      return Uri.parse(contentUri!);
+    }
+    return Uri.file(path);
+  }
+
+  /// Convert Song → MediaItem (used by AudioHandler queue).
   MediaItem toMediaItem() {
+    Uri? artUri;
+    if (artworkPath != null && artworkPath!.isNotEmpty) {
+      artUri = Uri.file(artworkPath!);
+    } else if (albumId != null && albumId! > 0) {
+      artUri = Uri.parse('content://media/external/audio/albumart/$albumId');
+    }
+
     return MediaItem(
-      id: path, // or use `id` if you prefer UUID-based ids
+      id: id,
       title: title,
-      artist: artist,
-      album: album,
+      artist: displayArtist,
+      album: displayAlbum,
       duration: duration,
-      artUri: artworkPath != null ? Uri.file(artworkPath!) : null,
-      // Store all fields for round-trip safety
+      artUri: artUri,
       extras: {
         'id': id,
         'title': title,
         'artist': artist,
         'album': album,
         'path': path,
+        'contentUri': contentUri,
+        'albumId': albumId,
+        'folder': folder,
         'duration': duration.inMilliseconds,
         'artworkPath': artworkPath,
         'dateAdded': dateAdded.toIso8601String(),
@@ -91,20 +138,30 @@ class Song extends Equatable {
     );
   }
 
-  /// Convert MediaItem → Song (used by PlayerProvider when listening to mediaItem)
+  /// Convert MediaItem → Song (used by PlayerProvider when listening to mediaItem).
   factory Song.fromMediaItem(MediaItem item) {
     final extras = item.extras ?? const <String, dynamic>{};
+    final path = (extras['path'] ?? item.id).toString();
+    final folder = (extras['folder'] as String?)?.isNotEmpty == true
+        ? extras['folder'] as String
+        : FileUtils.folderNameFromPath(path);
 
     String? artworkFromExtras = extras['artworkPath'] as String?;
-    String? artworkFromUri = item.artUri?.path; // file://... -> /path
+    String? artworkFromUri =
+        item.artUri?.scheme == 'file' ? item.artUri?.path : null;
     final artwork = artworkFromExtras ?? artworkFromUri;
 
     return Song(
       id: (extras['id'] ?? item.id).toString(),
       title: item.title,
       artist: item.artist ?? 'Unknown Artist',
-      album: item.album ?? '',
-      path: (extras['path'] ?? item.id).toString(),
+      album: item.album ?? 'Unknown Album',
+      path: path,
+      contentUri: extras['contentUri'] as String?,
+      albumId: extras['albumId'] is int
+          ? extras['albumId'] as int
+          : int.tryParse(extras['albumId']?.toString() ?? ''),
+      folder: folder,
       duration: item.duration ??
           Duration(milliseconds: (extras['duration'] ?? 0) as int),
       artworkPath: artwork,
@@ -126,6 +183,9 @@ class Song extends Equatable {
     String? artist,
     String? album,
     String? path,
+    String? contentUri,
+    int? albumId,
+    String? folder,
     Duration? duration,
     String? artworkPath,
     DateTime? dateAdded,
@@ -137,6 +197,9 @@ class Song extends Equatable {
       artist: artist ?? this.artist,
       album: album ?? this.album,
       path: path ?? this.path,
+      contentUri: contentUri ?? this.contentUri,
+      albumId: albumId ?? this.albumId,
+      folder: folder ?? this.folder,
       duration: duration ?? this.duration,
       artworkPath: artworkPath ?? this.artworkPath,
       dateAdded: dateAdded ?? this.dateAdded,
@@ -144,8 +207,15 @@ class Song extends Equatable {
     );
   }
 
-  bool get hasArtwork => artworkPath != null && artworkPath!.isNotEmpty;
-  String get displayArtist => artist.isNotEmpty ? artist : 'Unknown Artist';
+  bool get hasArtwork =>
+      (artworkPath != null && artworkPath!.isNotEmpty) ||
+      (albumId != null && albumId! > 0);
+  String get displayArtist =>
+      (artist.isNotEmpty && artist != '<unknown>') ? artist : 'Unknown Artist';
+  String get displayAlbum =>
+      (album.isNotEmpty && album != '<unknown>') ? album : 'Unknown Album';
+  String get displayFolder =>
+      folder.isNotEmpty ? folder : FileUtils.folderNameFromPath(path);
 
   @override
   List<Object?> get props => [
@@ -154,6 +224,9 @@ class Song extends Equatable {
         artist,
         album,
         path,
+        contentUri,
+        albumId,
+        folder,
         duration,
         artworkPath,
         dateAdded,

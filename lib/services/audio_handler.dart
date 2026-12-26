@@ -8,7 +8,7 @@ Future<AudioHandler> initAudioService() async {
   return await AudioService.init(
     builder: () => AudioPlayerHandler(),
     config: const AudioServiceConfig(
-      androidNotificationChannelId: 'com.example.mu_kiks',
+      androidNotificationChannelId: 'io.github.magbanuakarl.mukiks.audio',
       androidNotificationChannelName: 'MuKiks Playback',
       androidNotificationOngoing: true,
       androidShowNotificationBadge: true,

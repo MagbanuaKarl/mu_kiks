@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:mu_kiks/core/import.dart';
 
 class MarqueeText extends StatelessWidget {
   final String text;
@@ -31,25 +30,22 @@ class MarqueeText extends StatelessWidget {
 
         return ShaderMask(
           shaderCallback: (bounds) {
-            return LinearGradient(
+            return const LinearGradient(
               begin: Alignment.centerLeft,
               end: Alignment.centerRight,
-              colors: const [
+              colors: [
                 Colors.transparent,
                 Colors.black,
                 Colors.black,
-                Colors.transparent
+                Colors.transparent,
               ],
-              stops: const [0.0, 0.1, 0.9, 1.0],
+              stops: [0.0, 0.1, 0.9, 1.0],
             ).createShader(bounds);
           },
           blendMode: BlendMode.dstIn,
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            child: Text(
-              text,
-              style: style,
-            ),
+            child: Text(text, style: style),
           ),
         );
       },

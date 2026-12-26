@@ -1,8 +1,20 @@
 import 'dart:io';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:device_info_plus/device_info_plus.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 class PermissionUtils {
+  /// Checks whether audio read permission is already granted.
+  static Future<bool> hasAudioPermission() async {
+    if (!Platform.isAndroid) return true;
+    final sdkInt = (await DeviceInfoPlugin().androidInfo).version.sdkInt;
+    if (sdkInt >= 33) {
+      return await Permission.audio.isGranted;
+    }
+    return await Permission.storage.isGranted;
+  }
+
+  /// Requests Play-Store-compliant audio read permission (and notification
+  /// permission on Android 13+ for foreground playback controls).
   static Future<bool> requestAllNeededPermissions() async {
     if (!Platform.isAndroid) return true;
 
@@ -10,22 +22,18 @@ class PermissionUtils {
     final sdkInt = androidInfo.version.sdkInt;
 
     if (sdkInt >= 33) {
-      // Android 13+ (Tiramisu+): Use audio permission
       final audioStatus = await Permission.audio.request();
-      return audioStatus.isGranted;
-    } else if (sdkInt >= 30) {
-      // Android 11–12: MANAGE_EXTERNAL_STORAGE
-      final manageStatus = await Permission.manageExternalStorage.request();
-
-      if (!manageStatus.isGranted) {
-        await openAppSettings(); // Optional: guide user to manually allow
+      // Notification permission is optional — playback still works if denied.
+      if (await Permission.notification.isDenied) {
+        await Permission.notification.request();
       }
-
-      return manageStatus.isGranted;
+      return audioStatus.isGranted;
     } else {
-      // Android 10 and below: legacy storage
       final storageStatus = await Permission.storage.request();
       return storageStatus.isGranted;
     }
   }
+
+  /// Opens the system app settings page when permission is permanently denied.
+  static Future<bool> openSettings() => openAppSettings();
 }

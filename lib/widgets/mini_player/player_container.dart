@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:mu_kiks/core/import.dart';
 
 class PlayerContainer extends StatelessWidget {
   final Widget protrudingIcon;
@@ -17,43 +16,51 @@ class PlayerContainer extends StatelessWidget {
   Widget build(BuildContext context) {
     final double screenWidth = MediaQuery.of(context).size.width;
 
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Container(
-          width: screenWidth,
-          margin: const EdgeInsets.only(left: 28, right: 12, top: 16),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.1),
-                blurRadius: 6,
-                offset: const Offset(0, -3),
-              ),
-            ],
+    return SafeArea(
+      top: false,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            width: screenWidth,
+            margin: const EdgeInsets.only(
+              left: 28,
+              right: 12,
+              top: 12,
+              bottom: 8,
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            decoration: BoxDecoration(
+              color: Theme.of(context).cardColor,
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.18),
+                  blurRadius: 8,
+                  offset: const Offset(0, -2),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                const SizedBox(width: 36),
+                Expanded(child: songMarquee),
+                const SizedBox(width: 6),
+                controls,
+              ],
+            ),
           ),
-          child: Row(
-            children: [
-              const SizedBox(width: 36), // for spacing after protruding icon
-              Expanded(child: songMarquee),
-              const SizedBox(width: 12),
-              controls,
-            ],
+          Positioned(
+            left: 8,
+            top: 0,
+            bottom: 0,
+            child: Align(
+              alignment: Alignment.center,
+              child: protrudingIcon,
+            ),
           ),
-        ),
-        Positioned(
-          left: 8,
-          top: 0,
-          bottom: -15,
-          child: Align(
-            alignment: Alignment.center,
-            child: protrudingIcon,
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

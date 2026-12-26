@@ -1,39 +1,54 @@
 import 'package:flutter/material.dart';
-import 'package:mu_kiks/core/import.dart';
 
 class HomeSearchBar extends StatelessWidget {
   final ValueChanged<String> onSearch;
   final VoidCallback? onScanRequested;
+  final VoidCallback? onSettingsTap;
 
   const HomeSearchBar({
     super.key,
     required this.onSearch,
     this.onScanRequested,
+    this.onSettingsTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return TextField(
-      decoration: InputDecoration(
-        hintText: 'Search song, playlist, and artist',
-        hintStyle: AppTextStyles.body.copyWith(color: Colors.grey),
-        filled: true,
-        fillColor: Colors.grey[900],
-        prefixIcon: const Icon(Icons.search, color: Colors.white70),
-        suffixIcon: onScanRequested != null
-            ? IconButton(
-                icon: const Icon(Icons.qr_code_scanner, color: Colors.white70),
-                onPressed: onScanRequested,
-              )
-            : null,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(30),
-          borderSide: BorderSide.none,
+    return Row(
+      children: [
+        Expanded(
+          child: TextField(
+            decoration: InputDecoration(
+              hintText: 'Search songs, artists, albums...',
+              filled: true,
+              fillColor: Theme.of(context).cardColor,
+              prefixIcon: const Icon(Icons.search_rounded),
+              suffixIcon: onScanRequested != null
+                  ? IconButton(
+                      icon: const Icon(Icons.refresh_rounded),
+                      tooltip: 'Rescan library',
+                      onPressed: onScanRequested,
+                    )
+                  : null,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(28),
+                borderSide: BorderSide.none,
+              ),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 18, vertical: 0),
+            ),
+            onChanged: onSearch,
+          ),
         ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 0),
-      ),
-      style: AppTextStyles.body.copyWith(color: Colors.white),
-      onChanged: onSearch,
+        if (onSettingsTap != null) ...[
+          const SizedBox(width: 6),
+          IconButton(
+            icon: const Icon(Icons.settings_outlined),
+            tooltip: 'Settings',
+            onPressed: onSettingsTap,
+          ),
+        ],
+      ],
     );
   }
 }

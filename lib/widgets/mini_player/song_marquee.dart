@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:mu_kiks/core/import.dart';
 import 'package:mu_kiks/widgets/common/marquee_text.dart';
 
 class SongMarquee extends StatelessWidget {
@@ -12,14 +11,14 @@ class SongMarquee extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final style = (Theme.of(context).textTheme.titleSmall ?? const TextStyle())
+        .copyWith(fontWeight: FontWeight.bold);
+
     return SizedBox(
-      height: 20,
+      height: 22,
       child: MarqueeText(
         text: title,
-        style: AppTextStyles.subhead.copyWith(
-          fontWeight: FontWeight.bold,
-          color: AppColors.textPrimary,
-        ),
+        style: style,
       ),
     );
   }

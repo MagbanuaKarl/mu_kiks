@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:mu_kiks/models/song_model.dart';
-import 'package:mu_kiks/providers/player_provider.dart';
-import 'package:mu_kiks/core/constants/styles.dart';
+import 'package:mu_kiks/providers/song_provider.dart';
+import 'package:mu_kiks/views/now_playing/widgets/queue_bottom_sheet.dart';
 
 class NowPlayingHeader extends StatelessWidget {
   final Song song;
@@ -11,37 +11,54 @@ class NowPlayingHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final player = Provider.of<PlayerProvider>(context);
+    final isFav = context.select<SongProvider, bool>(
+      (sp) => sp.isFavorite(song.id),
+    );
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        // Song Title
         Expanded(
-          child: Text(
-            song.title,
-            style: AppTextStyles.headline,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                song.title,
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '${song.displayArtist} • ${song.displayAlbum}',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context)
+                          .textTheme
+                          .bodySmall
+                          ?.color
+                          ?.withValues(alpha: 0.8),
+                    ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
           ),
         ),
-        const SizedBox(width: 10),
-
-        // Favorite Icon Button
+        const SizedBox(width: 8),
         IconButton(
           icon: Icon(
-            player.isFavorite(song) ? Icons.star : Icons.star_border,
-            color: Colors.amberAccent,
+            isFav ? Icons.star_rounded : Icons.star_border_rounded,
+            color: isFav ? Colors.amberAccent : null,
           ),
-          onPressed: () => player.toggleFavorite(song),
+          tooltip: isFav ? 'Remove from Favorites' : 'Add to Favorites',
+          onPressed: () => context.read<SongProvider>().toggleFavorite(song),
         ),
-
-        // Queue Icon Button
         IconButton(
-          icon: const Icon(Icons.queue_music, color: Colors.white),
-          onPressed: () {
-            // TODO: Implement queue screen or modal
-          },
+          icon: const Icon(Icons.queue_music_rounded),
+          tooltip: 'Playing Queue',
+          onPressed: () => showQueueBottomSheet(context),
         ),
       ],
     );

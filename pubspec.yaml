@@ -1,7 +1,7 @@
 name: mu_kiks
-description: "Just created this app because the downloaded Music Player for android is full of Adds :D."
+description: "Ad-free offline Flutter music player with local MediaStore indexing, background playback controls, playlists, and sleep timer."
 
-publish_to: 'none' # Remove this line if you wish to publish to pub.dev
+publish_to: 'none'
 
 version: 1.0.0+1
 
@@ -13,16 +13,15 @@ dependencies:
     sdk: flutter
   just_audio: ^0.9.36
   audio_service: ^0.18.11
+  audio_session: ^0.1.15
   permission_handler: ^11.3.0
   path_provider: ^2.1.2
+  path: ^1.9.0
   provider: ^6.1.2
-  sqflite: ^2.3.3
   equatable: ^2.0.5
   cupertino_icons: ^1.0.8
   uuid: ^4.0.0
   device_info_plus: ^10.1.0
-  audio_session: ^0.1.15
-  rxdart: ^0.27.7
   shared_preferences: ^2.2.2
 
 dev_dependencies:
@@ -35,7 +34,6 @@ flutter:
   uses-material-design: true
   assets:
     - assets/icons/
-    - assets/images/
 
 flutter_launcher_icons:
   android: true
